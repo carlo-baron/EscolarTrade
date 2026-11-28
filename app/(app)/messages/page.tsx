@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 export default function MessagePage(){
 	return(
 		<section
-			className="flex items-center justify-center w-full"
+			className="hidden w-full items-center justify-center lg:flex"
 		>
 			<Empty>
 				<EmptyHeader>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, MessageSquareText, Flag } from "lucide-react";
+import { MessageSquareText, Flag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,9 +28,13 @@ import { LikeButton } from "../LikeButton";
 import { useState } from "react";
 import { likeListing } from "@/app/(app)/marketplace/like.server";
 import { toast } from "sonner";
+import { useConversation } from "@/hooks/marketplace/conversation.hook";
+import { useRouter } from "next/navigation";
 
 export function ListingDetailCard({ listing } : { listing: ListingDetailedType }){
 	const [isLiked, setIsLiked]	= useState(listing.isLiked);
+	const getConversation = useConversation();
+	const router = useRouter();
 
 	async function handleLikeListing(state: boolean){
 		setIsLiked(state);
@@ -44,15 +48,29 @@ export function ListingDetailCard({ listing } : { listing: ListingDetailedType }
 		}
 	}
 
+	async function handleMessageSeller(){
+		try{
+			const conversation = await getConversation(listing.id);
+			if(conversation.success){
+				router.push(`/messages/${conversation.conversationId}`);
+				return;
+			}
+			toast.error(conversation.message);
+		}catch(error){
+			console.log(error);
+			toast.error("Something went wrong.");
+		}
+	}
+
 	return(
 		<div className="lg:max-w-[40%] w-full flex flex-col gap-4">
 			<Card>
 				<CardHeader>
 					<div className="font-medium flex justify-between">
 						<p className="uppercase text-muted-foreground text-xs">{listing.category}</p>
-						<Button variant="ghost" size="icon-sm">
-							<Flag className="text-muted-foreground"/>
-						</Button>
+						{/* <Button variant="ghost" size="icon-sm"> */}
+						{/* 	<Flag className="text-muted-foreground"/> */}
+						{/* </Button> */}
 					</div>
 					<CardTitle className="text-2xl lg:text-4xl font-extrabold">{listing.title}</CardTitle>
 					<div className="items-center flex justify-between">
@@ -82,10 +100,9 @@ export function ListingDetailCard({ listing } : { listing: ListingDetailedType }
 				</CardContent>
 				<CardFooter className="flex-col">
 					<div className="w-full flex gap-2">
-						<Button className="flex-1" size="lg">
+						<Button className="flex-1" size="lg" onClick={handleMessageSeller}>
 							<MessageSquareText />
 							Message Seller</Button>
-						{/* <Button className="aspect-square" size="lg" variant="outline"><Heart /></Button> */}
 						<LikeButton 
 							variant="outline"
 							className="aspect-square"

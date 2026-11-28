@@ -1,16 +1,24 @@
 "use client";
 
-import { collection, documentId, getDocs, limit, query, where } from "firebase/firestore";
+import { collection, documentId, getDocs, limit, query, startAfter, where, type QueryDocumentSnapshot } from "firebase/firestore";
 import { useGetUser } from "../zustand/auth.store";
 import { db } from "@/lib/firebase";
 import { ListingDetailedType, ListingWithLikeStateSchema } from "@/schemas/listing.schema";
+import { useCallback } from "react";
+
+const PAGE_SIZE = 8;
+export type LikesCursor = QueryDocumentSnapshot;
 
 export const useGetLikedListings = () => {
 	const user = useGetUser();
 
-	return async (): Promise<ListingDetailedType[]> => {
+	return useCallback(async (cursor?: LikesCursor | null): Promise<{
+		listings: ListingDetailedType[];
+		nextCursor: LikesCursor | null;
+		hasMore: boolean;
+	}> => {
 		if(!user) {
-			return [];
+			return { listings: [], nextCursor: null, hasMore: false };
 		}
 
 		const likesRef = collection(db, "users", user.uid, "likes");
@@ -18,24 +26,28 @@ export const useGetLikedListings = () => {
 
 		const likesQuery = query(
 			likesRef,
-			limit(8)
+			...(cursor ? [startAfter(cursor)] : []),
+			limit(PAGE_SIZE + 1)
 		);
 		const likesSnap = await getDocs(likesQuery);
+		const hasMore = likesSnap.docs.length > PAGE_SIZE;
+		const pageDocs = likesSnap.docs.slice(0, PAGE_SIZE);
+		const listingIds = pageDocs.map((doc) => doc.id);
 
-		const listingIds = likesSnap.docs.map((doc) => doc.id);
-
-		if(listingIds.length <= 0) return [];
+		if(listingIds.length <= 0) {
+			return { listings: [], nextCursor: null, hasMore: false };
+		}
 
 		const listingsQuery = query(
 			listingsRef,
 			where(documentId(), "in", listingIds),
 			where("moderationStatus", "==", "visible"),
 			where("status", "in", ["Available", "Pending"]),
-			limit(8)
+			limit(PAGE_SIZE)
 		);
 		const listingsSnap = await getDocs(listingsQuery);
 		
-		return listingsSnap.docs.map((doc) => (ListingWithLikeStateSchema.parse({
+		const listings = listingsSnap.docs.map((doc) => (ListingWithLikeStateSchema.parse({
 			id: doc.id,
 			...doc.data(),
 			createdAt: doc.data().createdAt.toDate(),
@@ -45,5 +57,11 @@ export const useGetLikedListings = () => {
 			soldAt: doc.data().soldAt?.toDate() ?? null,
 			isLiked: true
 		})));
-	}
+
+		return {
+			listings,
+			nextCursor: hasMore ? pageDocs.at(-1) ?? null : null,
+			hasMore,
+		};
+	}, [user]);
 }

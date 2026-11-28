@@ -9,6 +9,16 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import {
 	Card,
 	CardContent,
 	CardFooter,
@@ -36,16 +46,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select"
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { MarkListingSoldDialog } from "@/components/Marketplace/MarkListingSoldDialog"
 import { ListingType } from "@/schemas/listing.schema"
 import {
 	useGetMyListings,
@@ -543,33 +544,15 @@ export default function MyListingsPage() {
 				</div>
 			)}
 
-			<AlertDialog
+			<MarkListingSoldDialog
 				open={listingToMarkSold !== null}
+				listingTitle={listingToMarkSold?.title ?? null}
+				isPending={!!listingToMarkSold && updatingListingIds.includes(listingToMarkSold.id)}
 				onOpenChange={(open) => {
 					if (!open) setListingToMarkSold(null)
 				}}
-			>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Mark this listing as sold?</AlertDialogTitle>
-						<AlertDialogDescription>
-							{listingToMarkSold && (
-								<>
-									Marking “{listingToMarkSold.title}” as sold is final. It will
-									no longer appear in Marketplace browsing, and this action
-									cannot be undone.
-								</>
-							)}
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={confirmSold}>
-							Confirm Sold
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
+				onConfirm={confirmSold}
+			/>
 
 			<AlertDialog
 				open={listingToDelete !== null}

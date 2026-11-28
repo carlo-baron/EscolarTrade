@@ -25,22 +25,54 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty"
 import type { ListingDetailedType } from "@/schemas/listing.schema"
-import { useGetLikedListings } from "@/hooks/marketplace/likes.hook"
+import { useGetLikedListings, type LikesCursor } from "@/hooks/marketplace/likes.hook"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "sonner"
 
 export default function LikesPage() {
 	const [searchQuery, setSearchQuery] = useState("")
 	const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
 	const [items, setItems] = useState<ListingDetailedType[]>([]);
+	const [nextCursor, setNextCursor] = useState<LikesCursor | null>(null);
+	const [hasMore, setHasMore] = useState(false);
+	const [loading, setLoading] = useState(true);
+	const [loadingMore, setLoadingMore] = useState(false);
 	const likedListings = useGetLikedListings();
 
 	useEffect(() => {
 		async function getLiked(){
-			const likedListingsData = await likedListings();
-			setItems(likedListingsData);
+			try {
+				const result = await likedListings();
+				setItems(result.listings);
+				setNextCursor(result.nextCursor);
+				setHasMore(result.hasMore);
+			} catch {
+				toast.error("Failed to load liked items.");
+			} finally {
+				setLoading(false);
+			}
 		}
 
 		getLiked();
 	}, [likedListings]);
+
+	async function handleLoadMore() {
+		if (!nextCursor || !hasMore || loadingMore) return;
+		setLoadingMore(true);
+		try {
+			const result = await likedListings(nextCursor);
+			setItems((current) => {
+				const existingIds = new Set(current.map((item) => item.id));
+				return [...current, ...result.listings.filter((item) => !existingIds.has(item.id))];
+			});
+			setNextCursor(result.nextCursor);
+			setHasMore(result.hasMore);
+		} catch {
+			toast.error("Failed to load more liked items.");
+		} finally {
+			setLoadingMore(false);
+		}
+	}
 
 	const normalizedSearch = searchQuery.trim().toLowerCase()
 
@@ -96,7 +128,11 @@ export default function LikesPage() {
 				</div>
 			</div>
 
-			{filteredItems.length === 0 ? (
+			{loading ? (
+				<div className="flex justify-center py-12" aria-label="Loading liked items">
+					<Spinner />
+				</div>
+			) : filteredItems.length === 0 ? (
 				<Empty>
 					<EmptyHeader>
 						<EmptyMedia variant="icon">
@@ -132,6 +168,14 @@ export default function LikesPage() {
 							))}
 						</ItemGroup>
 					)}
+
+			{hasMore && (
+				<div className="mt-8 flex justify-center">
+					<Button type="button" variant="outline" onClick={handleLoadMore} disabled={loadingMore}>
+						{loadingMore ? <><Spinner /> Loading...</> : "Load more"}
+					</Button>
+				</div>
+			)}
 		</main>
 	)
 }
