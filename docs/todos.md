@@ -17,14 +17,15 @@
 
 ## Likes
 - TODO for listing card and listing item, have an event to tell if the liked button happened (only for optimistic rendering)
-- Load more feature
+- ~~Load more feature~~
 - unliking would remove the listing to local copy
 
 ## Conversations
-- Conversation should have buyer snapshot to get buyer data
+- ~~Conversation should have buyer snapshot to get buyer data~~
 
 ## Marketplace
 - ~~TODO Price sorting~~
 
 ## Messages
-- Get Conversation and Messages
+- ~~Get Conversation and Messages~~
+- Disable chat after the item is sold, also show the status in chat
