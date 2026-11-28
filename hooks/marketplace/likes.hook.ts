@@ -43,6 +43,7 @@ export const useGetLikedListings = () => {
 			where(documentId(), "in", listingIds),
 			where("moderationStatus", "==", "visible"),
 			where("status", "in", ["Available", "Pending"]),
+			limit(PAGE_SIZE)
 		);
 		const listingsSnap = await getDocs(listingsQuery);
 		
