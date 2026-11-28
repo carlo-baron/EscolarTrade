@@ -37,7 +37,7 @@ import { toast } from "sonner";
 
 type ChatFilter = "all" | "buying" | "selling" | "unread"
 
-export function ConversationList() {
+export function ConversationList({ className }: { className?: string }) {
 	const [selectedConversation, setSelectedConversation] =
 	useState<string>("");
 	const [chatFilter, setChatFilter] = useState<ChatFilter>("all");
@@ -76,7 +76,7 @@ export function ConversationList() {
 	}, [hasMore, loadingMore, loadMore]);
 
 	return (
-		<aside className="flex h-full min-h-0 w-[30%] shrink-0 flex-col py-4">
+		<aside className={cn("flex h-full min-h-0 w-full shrink-0 flex-col py-4 lg:w-[30%]", className)}>
 			<div className="shrink-0">
 				<h1 className="mb-2 text-4xl font-bold">
 					Messages

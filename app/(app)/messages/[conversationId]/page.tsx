@@ -42,6 +42,7 @@ import {
 	MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import {
+	ArrowLeft,
 	SendHorizontal,
 	SquareArrowOutUpRight,
 	TriangleAlert,
@@ -180,8 +181,17 @@ export default function ConversationPage() {
 				defaultScrollPosition="end"
 				autoScroll
 			>
-				<div className="head">
-					<Item>
+				<div className="head flex flex-col min-w-0 items-center gap-2">
+					<Item className="min-w-0 flex-1">
+						<Button
+							nativeButton={false}
+							render={<Link href="/messages" aria-label="Back to conversations" />}
+							size="icon-lg"
+							variant="ghost"
+							className="shrink-0 lg:hidden"
+						>
+							<ArrowLeft />
+					</Button>
 						<ItemMedia variant="icon">
 							<Avatar>
 								<AvatarFallback>
@@ -198,11 +208,11 @@ export default function ConversationPage() {
 							</ItemDescription>
 						</ItemContent>
 
-						<ItemActions>
-							<Button size="icon-lg" variant="ghost">
-								<TriangleAlert />
-							</Button>
-						</ItemActions>
+						{/* <ItemActions> */}
+						{/* 	<Button size="icon-lg" variant="ghost"> */}
+						{/* 		<TriangleAlert /> */}
+						{/* 	</Button> */}
+						{/* </ItemActions> */}
 					</Item>
 
 					<ChatItemDetail

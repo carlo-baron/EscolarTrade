@@ -68,9 +68,9 @@ export function ListingDetailCard({ listing } : { listing: ListingDetailedType }
 				<CardHeader>
 					<div className="font-medium flex justify-between">
 						<p className="uppercase text-muted-foreground text-xs">{listing.category}</p>
-						<Button variant="ghost" size="icon-sm">
-							<Flag className="text-muted-foreground"/>
-						</Button>
+						{/* <Button variant="ghost" size="icon-sm"> */}
+						{/* 	<Flag className="text-muted-foreground"/> */}
+						{/* </Button> */}
 					</div>
 					<CardTitle className="text-2xl lg:text-4xl font-extrabold">{listing.title}</CardTitle>
 					<div className="items-center flex justify-between">
