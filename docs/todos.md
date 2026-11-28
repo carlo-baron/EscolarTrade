@@ -20,6 +20,9 @@
 - Load more feature
 - unliking would remove the listing to local copy
 
+## Conversations
+- Conversation should have buyer snapshot to get buyer data
+
 ## Marketplace
 - ~~TODO Price sorting~~
 

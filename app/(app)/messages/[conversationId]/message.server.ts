@@ -11,7 +11,8 @@ export async function sendMessage(conversationId: string, inputMessage: string){
 	const { uid } = await requireSession();
 
 	try{
-		const conversationSnap = await adminDb.collection("conversations").doc(conversationId).get();
+		const conversationRef = adminDb.collection("conversations").doc(conversationId);
+		const conversationSnap = await conversationRef.get();
 
 		if(!conversationSnap.exists){
 			return {
@@ -58,13 +59,23 @@ export async function sendMessage(conversationId: string, inputMessage: string){
 		const ref = adminDb
 		.collection("conversations")
 		.doc(conversationId)
-		.collection("messages");
+		.collection("messages")
+		.doc();
 
-		const newMessage = await ref
-			.add({
-				...validation.data,
-				createdAt: FieldValue.serverTimestamp()
-			})
+		const newMessage = await adminDb.runTransaction(async (tx) => {
+			const sentMessage = tx
+				.create(ref, {
+					...validation.data,
+					createdAt: FieldValue.serverTimestamp()
+				});
+
+			tx.update(conversationRef, {
+				lastMessage: validation.data.text,
+				lastMessageAt: FieldValue.serverTimestamp()
+			});
+
+			return sentMessage;
+		});
 
 		return{
 			success: true,
