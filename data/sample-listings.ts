@@ -29,7 +29,7 @@ const sample = (
   condition,
   status,
   description,
-  image: images,
+  images: images,
   seller: {
     name,
     program,
