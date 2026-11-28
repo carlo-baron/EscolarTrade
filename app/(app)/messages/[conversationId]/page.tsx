@@ -43,11 +43,12 @@ import {
 } from "@/components/ui/message-scroller";
 import {
 	ArrowLeft,
+	Pencil,
 	SendHorizontal,
 	SquareArrowOutUpRight,
 	TriangleAlert,
 } from "lucide-react";
-import { listingStatuses } from "@/types/market.types";
+import { listingStatuses, type ListingStatus } from "@/types/market.types";
 import { useParams } from "next/navigation";
 import { useConversationList } from "@/hooks/zustand/conversation.store";
 import { ConversationType, ListingSnapshotType } from "@/schemas/conversation.schema";
@@ -59,6 +60,10 @@ import { useGetUser } from "@/hooks/zustand/auth.store";
 import Link from "next/link";
 import { sendMessage } from "./message.server";
 import { Spinner } from "@/components/ui/spinner";
+import { updateListingStatus } from "@/app/(app)/my-listing/listing-status.server";
+import { MarkListingSoldDialog } from "@/components/Marketplace/MarkListingSoldDialog";
+import { doc, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export default function ConversationPage() {
 	const [convo, setConvo] = useState<ConversationType | null>(null);
@@ -216,6 +221,8 @@ export default function ConversationPage() {
 					</Item>
 
 					<ChatItemDetail
+						key={conversation.listingId}
+						listingId={conversation.listingId}
 						listing={conversation.listingSnapshot}
 						seller={isSeller}
 					/>
@@ -352,18 +359,70 @@ export default function ConversationPage() {
 }
 
 interface ChatItemDetailProps {
+	listingId: string;
 	listing: ListingSnapshotType;
 	seller?: boolean;
 }
 
 function ChatItemDetail({
+	listingId,
 	listing,
 	seller = false,
 }: ChatItemDetailProps) {
-	const statuses = listingStatuses.map((status) => ({
-		label: status,
-		value: status,
-	}));
+	const [status, setStatus] = useState<ListingStatus>(listing.status);
+	const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+	const [markSoldOpen, setMarkSoldOpen] = useState(false);
+	const statuses = listingStatuses.map((value) => ({ label: value, value }));
+
+	useEffect(() => {
+		if (!seller) return;
+
+		return onSnapshot(doc(db, "listings", listingId), (snapshot) => {
+			const currentStatus = snapshot.data()?.status;
+			if (listingStatuses.includes(currentStatus)) setStatus(currentStatus);
+		});
+	}, [listingId, seller]);
+
+	async function persistStatus(nextStatus: ListingStatus) {
+		if (isUpdatingStatus || nextStatus === status) return false;
+
+		setIsUpdatingStatus(true);
+		try {
+			const result = await updateListingStatus(listingId, nextStatus);
+			if (!result.success) {
+				toast.error("Status was not updated", { description: result.error });
+				return false;
+			}
+
+			setStatus(nextStatus);
+			toast.success("Status updated", {
+				description: `Listing marked as ${nextStatus}.`,
+			});
+			return true;
+		} catch {
+			toast.error("Status was not updated", {
+				description: "Please try again.",
+			});
+			return false;
+		} finally {
+			setIsUpdatingStatus(false);
+		}
+	}
+
+	async function handleStatusChange(value: string | null) {
+		if (!value) return;
+		const nextStatus = value as ListingStatus;
+		if (nextStatus === "Sold") {
+			setMarkSoldOpen(true);
+			return;
+		}
+		await persistStatus(nextStatus);
+	}
+
+	async function confirmSold() {
+		const updated = await persistStatus("Sold");
+		if (updated) setMarkSoldOpen(false);
+	}
 
 	return (
 		<Item className="bg-muted rounded-none">
@@ -390,13 +449,28 @@ function ChatItemDetail({
 					</Button>
 				</Link>
 
+				{seller && status !== "Sold" && (
+					<Button
+						nativeButton={false}
+						render={<Link href={`/my-listing/${listingId}`} />}
+						variant="outline"
+					>
+						<Pencil data-icon="inline-start" />
+						Update Listing
+					</Button>
+				)}
+
 				{seller && (
 					<div className="flex items-center gap-2">
 						<p className="text-muted-foreground">Status:</p>
 
-						<Select defaultValue={listing.status}>
+						<Select
+							value={status}
+							onValueChange={handleStatusChange}
+							disabled={isUpdatingStatus || status === "Sold"}
+						>
 							<SelectTrigger>
-								<SelectValue placeholder="Status" />
+								<SelectValue placeholder={isUpdatingStatus ? "Updating..." : "Status"} />
 							</SelectTrigger>
 
 							<SelectContent>
@@ -415,6 +489,16 @@ function ChatItemDetail({
 					</div>
 				)}
 			</ItemActions>
+
+			{seller && (
+				<MarkListingSoldDialog
+					open={markSoldOpen}
+					listingTitle={listing.title}
+					isPending={isUpdatingStatus}
+					onOpenChange={setMarkSoldOpen}
+					onConfirm={confirmSold}
+				/>
+			)}
 		</Item>
 	);
 }
