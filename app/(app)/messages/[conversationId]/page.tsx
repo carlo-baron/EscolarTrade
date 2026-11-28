@@ -57,6 +57,7 @@ import { useSubscribeToMessages } from "@/hooks/marketplace/messages.hook";
 import { useGetUser } from "@/hooks/zustand/auth.store";
 import Link from "next/link";
 import { sendMessage } from "./message.server";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function ConversationPage() {
 	const [convo, setConvo] = useState<ConversationType | null>(null);
@@ -78,6 +79,9 @@ export default function ConversationPage() {
 	const {
 		messages,
 		loading: messagesLoading,
+		loadingOlder: messagesLoadingOlder,
+		hasMore: hasOlderMessages,
+		loadOlderMessages,
 		error: messagesError,
 	} = useSubscribeToMessages(conversationId);
 
@@ -208,8 +212,19 @@ export default function ConversationPage() {
 				</div>
 
 				<MessageScroller className="min-h-0 flex-1">
-					<MessageScrollerViewport>
+					<MessageScrollerViewport
+						onScroll={(event) => {
+							if (event.currentTarget.scrollTop <= 40 && hasOlderMessages) {
+								void loadOlderMessages();
+							}
+						}}
+					>
 						<MessageScrollerContent className="flex flex-col gap-4 p-4">
+							{messagesLoadingOlder && (
+								<div className="flex justify-center py-2" aria-label="Loading older messages">
+									<Spinner />
+								</div>
+							)}
 							{messagesLoading && messages.length === 0 ? (
 								<p className="text-center text-sm text-muted-foreground">
 									Loading messages...

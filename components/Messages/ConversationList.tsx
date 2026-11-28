@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/input-group"
 import { Avatar, AvatarFallback } from "../ui/avatar";
 import { Search, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useListConversations } from "@/hooks/marketplace/conversation.hook";
 import { ConversationType } from "@/schemas/conversation.schema";
 import {
@@ -32,6 +32,8 @@ import {
 } from "@/components/ui/empty"
 import { useSetConversationList } from "@/hooks/zustand/conversation.store";
 import { useGetUser } from "@/hooks/zustand/auth.store";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 
 type ChatFilter = "all" | "buying" | "selling" | "unread"
 
@@ -39,22 +41,39 @@ export function ConversationList() {
 	const [selectedConversation, setSelectedConversation] =
 	useState<string>("");
 	const [chatFilter, setChatFilter] = useState<ChatFilter>("all");
-	const [conversationList, setConversationList] = useState<ConversationType[]>([]);
-	const listConversations = useListConversations();
+	const scrollAreaRef = useRef<HTMLDivElement>(null);
+	const {
+		conversations: conversationList,
+		loadingMore,
+		hasMore,
+		loadMore,
+		error,
+	} = useListConversations();
 	const setConversationStoreList = useSetConversationList();
 	const user = useGetUser();
 
 	useEffect(() => {
-		async function getConversations(){
-			const data = await listConversations();
-			if(data.success){
-				setConversationList(data.conversations as ConversationType[]);
-				setConversationStoreList(data.conversations as ConversationType[]);
-			}
-		}
+		setConversationStoreList(conversationList);
+	}, [conversationList, setConversationStoreList]);
 
-		getConversations();
-	}, [listConversations, setConversationStoreList]);
+	useEffect(() => {
+		if (error) toast.error(error);
+	}, [error]);
+
+	useEffect(() => {
+		const viewport = scrollAreaRef.current?.querySelector<HTMLElement>(
+			"[data-slot='scroll-area-viewport']"
+		);
+		if (!viewport) return;
+
+		const handleScroll = () => {
+			const remaining = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+			if (remaining <= 48 && hasMore && !loadingMore) void loadMore();
+		};
+
+		viewport.addEventListener("scroll", handleScroll, { passive: true });
+		return () => viewport.removeEventListener("scroll", handleScroll);
+	}, [hasMore, loadingMore, loadMore]);
 
 	return (
 		<aside className="flex h-full min-h-0 w-[30%] shrink-0 flex-col py-4">
@@ -90,7 +109,7 @@ export function ConversationList() {
 				</ToggleGroup>
 			</div>
 
-			<ScrollArea className="mt-4 min-h-0 flex-1">
+			<ScrollArea ref={scrollAreaRef} className="mt-4 min-h-0 flex-1">
 				<ItemGroup className="gap-0">
 					{conversationList.length > 0 ?
 						conversationList.map((conversation) => (
@@ -117,9 +136,32 @@ export function ConversationList() {
 							</Empty>
 						)
 					}
+					{hasMore && <ConversationSkeletons />}
 				</ItemGroup>
 			</ScrollArea>
 		</aside>
+	);
+}
+
+function ConversationSkeletons() {
+	return (
+		<div className="flex flex-col" aria-label="More conversations are loading">
+			<ConversationSkeleton />
+			<ConversationSkeleton />
+		</div>
+	);
+}
+
+function ConversationSkeleton() {
+	return (
+		<div className="flex items-center gap-3 border-b px-3 py-4">
+			<Skeleton className="size-10 shrink-0 rounded-full" />
+			<div className="flex min-w-0 flex-1 flex-col gap-2">
+				<Skeleton className="h-4 w-2/5" />
+				<Skeleton className="h-3 w-3/5" />
+				<Skeleton className="h-3 w-4/5" />
+			</div>
+		</div>
 	);
 }
 

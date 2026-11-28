@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback } from "react";
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where } from "firebase/firestore";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, startAfter, where, type QueryDocumentSnapshot } from "firebase/firestore";
 import { useGetUser } from "../zustand/auth.store";
 import { db } from "@/lib/firebase";
 import { ListingSchema } from "@/schemas/listing.schema";
 import {
 	BuyerSnapshotSchema,
 	ConversationSchema,
+	type ConversationType,
 } from "@/schemas/conversation.schema";
 
 export const useConversation = () => {
@@ -130,36 +131,112 @@ export const useGetConversation = () => {
 
 export const useListConversations = () => {
 	const user = useGetUser();
+	const userId = user?.uid;
+	const [conversations, setConversations] = useState<ConversationType[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [loadingMore, setLoadingMore] = useState(false);
+	const [hasMore, setHasMore] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const cursorRef = useRef<QueryDocumentSnapshot | null>(null);
+	const olderPageLoadedRef = useRef(false);
+	const requestRef = useRef(false);
 
-	return useCallback(async () => {
-		if(!user){
-			return {
-				success: false,
-				message: "User not found! Please login."
-			}
+	useEffect(() => {
+		setConversations([]);
+		setLoading(true);
+		setLoadingMore(false);
+		setHasMore(false);
+		setError(null);
+		cursorRef.current = null;
+		olderPageLoadedRef.current = false;
+		requestRef.current = false;
+
+		if (!userId) {
+			setLoading(false);
+			return;
 		}
 
 		const conversationsRef = collection(db, "conversations");
-		const q = query(
+		const firstPageQuery = query(
 			conversationsRef,
-			where("participants", "array-contains", user.uid),
+			where("participants", "array-contains", userId),
 			orderBy("lastMessageAt", "desc"),
-			limit(50)
+			limit(11)
 		);
 
-		const conversationsSnap = await getDocs(q);
+		const unsubscribe = onSnapshot(firstPageQuery, (snap) => {
+			try {
+				const pageDocs = snap.docs.slice(0, 10);
+				if (!olderPageLoadedRef.current) cursorRef.current = pageDocs.at(-1) ?? null;
+				const newest = pageDocs.map((document) => ConversationSchema.parse({
+					id: document.id,
+					...document.data(),
+					lastMessageAt: document.data().lastMessageAt.toDate(),
+					createdAt: document.data().createdAt.toDate(),
+				}));
+				setConversations((current) => {
+					const merged = new Map(current.map((conversation) => [conversation.id, conversation]));
+					for (const conversation of newest) merged.set(conversation.id, conversation);
+					return [...merged.values()].sort(
+						(a, b) => b.lastMessageAt.getTime() - a.lastMessageAt.getTime()
+					);
+				});
+				if (!olderPageLoadedRef.current) setHasMore(snap.docs.length > 10);
+				setError(null);
+			} catch {
+				setError("Failed to parse conversations.");
+			} finally {
+				setLoading(false);
+			}
+		}, () => {
+			setError("Failed to subscribe to conversations.");
+			setLoading(false);
+		});
 
-		const conversations = conversationsSnap.docs.map((doc) => ConversationSchema.parse({
-			id: doc.id,
-			...doc.data(),
-			lastMessageAt: doc.data().lastMessageAt.toDate(),
-			createdAt: doc.data().createdAt.toDate()
-		}));
+		return unsubscribe;
+	}, [userId]);
 
-		return {
-			success: true,
-			message: "Conversations fetched successfully!",
-			conversations
+	const loadMore = useCallback(async () => {
+		const cursor = cursorRef.current;
+		if (!userId || !cursor || !hasMore || requestRef.current) return;
+
+		requestRef.current = true;
+		setLoadingMore(true);
+		try {
+			const conversationsRef = collection(db, "conversations");
+			const nextPageQuery = query(
+				conversationsRef,
+				where("participants", "array-contains", userId),
+				orderBy("lastMessageAt", "desc"),
+				startAfter(cursor),
+				limit(11)
+			);
+			const snap = await getDocs(nextPageQuery);
+			const pageDocs = snap.docs.slice(0, 10);
+			const page = pageDocs.map((document) => ConversationSchema.parse({
+				id: document.id,
+				...document.data(),
+				lastMessageAt: document.data().lastMessageAt.toDate(),
+				createdAt: document.data().createdAt.toDate(),
+			}));
+			cursorRef.current = pageDocs.at(-1) ?? cursor;
+			olderPageLoadedRef.current = true;
+			setConversations((current) => {
+				const merged = new Map(current.map((conversation) => [conversation.id, conversation]));
+				for (const conversation of page) merged.set(conversation.id, conversation);
+				return [...merged.values()].sort(
+					(a, b) => b.lastMessageAt.getTime() - a.lastMessageAt.getTime()
+				);
+			});
+			setHasMore(snap.docs.length > 10);
+			setError(null);
+		} catch {
+			setError("Failed to load more conversations.");
+		} finally {
+			requestRef.current = false;
+			setLoadingMore(false);
 		}
-	}, [user]);
+	}, [hasMore, userId]);
+
+	return { conversations, loading, loadingMore, hasMore, loadMore, error };
 }
