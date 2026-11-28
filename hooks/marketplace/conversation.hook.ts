@@ -5,7 +5,10 @@ import { collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestam
 import { useGetUser } from "../zustand/auth.store";
 import { db } from "@/lib/firebase";
 import { ListingSchema } from "@/schemas/listing.schema";
-import { ConversationSchema } from "@/schemas/conversation.schema";
+import {
+	BuyerSnapshotSchema,
+	ConversationSchema,
+} from "@/schemas/conversation.schema";
 
 export const useConversation = () => {
 	const user = useGetUser();
@@ -54,11 +57,26 @@ export const useConversation = () => {
 			}
 		}
 
+		const buyerProfileSnap = await getDoc(doc(db, "users", user.uid));
+		if (!buyerProfileSnap.exists()) {
+			return {
+				success: false,
+				message: "Complete your profile before contacting a seller.",
+			};
+		}
+
+		const buyerProfile = buyerProfileSnap.data();
+		const buyerSnapshot = BuyerSnapshotSchema.parse({
+			displayName: buyerProfile.displayName,
+			program: buyerProfile.program ?? null,
+		});
+
 		const payload = {
 			listingId,
 			buyerId: user.uid,
 			sellerId: listing.sellerId,
 			participants: [user.uid, listing.sellerId],
+			buyerSnapshot,
 			listingSnapshot: {
 				title: listing.title,
 				image: listing.images[0],

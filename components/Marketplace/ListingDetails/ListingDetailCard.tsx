@@ -56,7 +56,8 @@ export function ListingDetailCard({ listing } : { listing: ListingDetailedType }
 				return;
 			}
 			toast.error(conversation.message);
-		}catch{
+		}catch(error){
+			console.log(error);
 			toast.error("Something went wrong.");
 		}
 	}

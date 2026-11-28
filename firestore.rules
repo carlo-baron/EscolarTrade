@@ -46,6 +46,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/listings/$(listingId);
     }
 
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
     function conversationPath(conversationId) {
       return /databases/$(database)/documents/conversations/$(conversationId);
     }
@@ -185,12 +189,26 @@ service cloud.firestore {
         && request.auth.uid in data.participants;
     }
 
+    function validBuyerSnapshot(snapshot, buyerId) {
+      let buyer = get(userPath(buyerId)).data;
+      return buyer != null
+        && exactKeys(snapshot, ['displayName', 'program'])
+        && validText(snapshot.displayName, 2, 60)
+        && snapshot.displayName == buyer.displayName
+        && snapshot.program == buyer.get('program', null)
+        && (
+          snapshot.program == null
+          || snapshot.program in programs()
+        );
+    }
+
     function validConversationCreate(data, conversationId) {
       let listing = get(listingPath(data.listingId)).data;
       return verified()
         && exactKeys(data, [
           'listingId', 'buyerId', 'sellerId', 'participants',
-          'listingSnapshot', 'createdAt', 'lastMessageAt', 'lastMessage'
+          'listingSnapshot', 'buyerSnapshot', 'createdAt',
+          'lastMessageAt', 'lastMessage'
         ])
         && validAutoId(data.listingId)
         && validText(data.buyerId, 1, 128)
@@ -201,6 +219,7 @@ service cloud.firestore {
         && conversationId == data.listingId + '_' + data.buyerId
         && data.participants == [data.buyerId, data.sellerId]
         && acceptsNewContact(listing)
+        && validBuyerSnapshot(data.buyerSnapshot, data.buyerId)
         && exactKeys(data.listingSnapshot, [
           'title', 'image', 'slug', 'status', 'priceCentavos', 'seller'
         ])

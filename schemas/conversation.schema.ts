@@ -21,6 +21,13 @@ export const ListingSnapshotSchema = z.strictObject({
 
 export type ListingSnapshotType = z.infer<typeof ListingSnapshotSchema>;
 
+export const BuyerSnapshotSchema = z.strictObject({
+	displayName: z.string().trim().min(2).max(60),
+	program: z.enum(PROGRAMS.map((program) => program.value)).nullable(),
+});
+
+export type BuyerSnapshotType = z.infer<typeof BuyerSnapshotSchema>;
+
 export const ConversationSchema = z.strictObject({
 	id: z.string(),
 	listingId: z.string(),
@@ -29,6 +36,7 @@ export const ConversationSchema = z.strictObject({
 	participants: z.array(z.string()),
 
 	listingSnapshot: ListingSnapshotSchema,
+	buyerSnapshot: BuyerSnapshotSchema,
 
 	createdAt: z.date(),
 	lastMessageAt: z.date(),

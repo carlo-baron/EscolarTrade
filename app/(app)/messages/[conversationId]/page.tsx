@@ -132,10 +132,14 @@ export default function ConversationPage() {
 	}
 
 	const isSeller = conversation.sellerId === user.uid;
+	const buyerName = conversation.buyerSnapshot.displayName;
 
 	const otherParticipantName = isSeller
-		? "Buyer"
+		? buyerName
 		: conversation.listingSnapshot.seller.displayName;
+	const otherParticipantProgram = isSeller
+		? conversation.buyerSnapshot.program
+		: conversation.listingSnapshot.seller.program;
 
 	const otherParticipantInitials = otherParticipantName
 	.split(" ")
@@ -186,6 +190,7 @@ export default function ConversationPage() {
 							<ItemTitle>{otherParticipantName}</ItemTitle>
 							<ItemDescription>
 								{isSeller ? "Buyer" : "Seller"}
+								{otherParticipantProgram && ` · ${otherParticipantProgram}`}
 							</ItemDescription>
 						</ItemContent>
 
@@ -223,7 +228,7 @@ export default function ConversationPage() {
 
 											const senderName = senderIsSeller
 												? conversation.listingSnapshot.seller.displayName
-												: "Buyer";
+											: buyerName;
 
 											const senderInitials = senderName
 											.split(" ")

@@ -31,6 +31,7 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty"
 import { useSetConversationList } from "@/hooks/zustand/conversation.store";
+import { useGetUser } from "@/hooks/zustand/auth.store";
 
 type ChatFilter = "all" | "buying" | "selling" | "unread"
 
@@ -41,6 +42,7 @@ export function ConversationList() {
 	const [conversationList, setConversationList] = useState<ConversationType[]>([]);
 	const listConversations = useListConversations();
 	const setConversationStoreList = useSetConversationList();
+	const user = useGetUser();
 
 	useEffect(() => {
 		async function getConversations(){
@@ -95,6 +97,7 @@ export function ConversationList() {
 							<ConversationItem
 								key={conversation.id}
 								conversation={conversation}
+								viewerId={user?.uid ?? ""}
 								selected={selectedConversation}
 								onSelectAction={setSelectedConversation}
 							/>
@@ -122,14 +125,21 @@ export function ConversationList() {
 
 export function ConversationItem({
 	conversation,
+	viewerId,
 	selected,
 	onSelectAction,
 } : 
 	{
 		conversation: ConversationType, 
+		viewerId: string,
 		selected: string,
 		onSelectAction: (id: string) => void; 
 	} ){
+	const isSeller = conversation.sellerId === viewerId;
+	const otherParticipantName = isSeller
+		? conversation.buyerSnapshot.displayName
+		: conversation.listingSnapshot.seller.displayName;
+
 	return(
 		<Link href={`/messages/${conversation.id}`}>
 			<Item 
@@ -137,16 +147,16 @@ export function ConversationItem({
 				className={cn("bg-background", selected === conversation.id && "bg-muted")}>
 				<ItemMedia>
 					<Avatar>
-						<AvatarFallback>{conversation.listingSnapshot.seller.displayName[0]}</AvatarFallback>
+						<AvatarFallback>{otherParticipantName[0]}</AvatarFallback>
 					</Avatar>
 				</ItemMedia>		
 				<ItemContent>
 					<div className="flex justify-between items-center">
-						<ItemTitle>{conversation.listingSnapshot.seller.displayName}</ItemTitle>
+						<ItemTitle>{otherParticipantName}</ItemTitle>
 						<p className="text-muted-foreground text-xs">{conversation.lastMessageAt.toLocaleTimeString('en-us', { hour: '2-digit', minute: '2-digit' }) ?? conversation.createdAt.toLocaleTimeString('en-us', { hour: '2-digit', minute: '2-digit' })}</p>
 					</div>
 					<p className="text-xs">{conversation.listingSnapshot.title}</p>
-					<ItemDescription className="line-clamp-1">{conversation.lastMessage ?? "No messages yet"}</ItemDescription>
+					<ItemDescription className="line-clamp-1">{conversation.buyerSnapshot.displayName}: {conversation.lastMessage ?? "No messages yet"}</ItemDescription>
 				</ItemContent>
 			</Item>
 		</Link>
