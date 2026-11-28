@@ -62,7 +62,7 @@ export async function sendMessage(conversationId: string, inputMessage: string){
 		.collection("messages")
 		.doc();
 
-		const newMessage = await adminDb.runTransaction(async (tx) => {
+		await adminDb.runTransaction(async (tx) => {
 			const sentMessage = tx
 				.create(ref, {
 					...validation.data,
@@ -80,7 +80,6 @@ export async function sendMessage(conversationId: string, inputMessage: string){
 		return{
 			success: true,
 			message: "Message sent successfully!",
-			messageId: newMessage.id
 		}
 
 	}catch(error){

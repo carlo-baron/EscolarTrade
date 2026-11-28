@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { PROGRAMS } from "@/types/school.types";
+import { listingStatuses } from "@/types/market.types";
 
 export const ListingSnapshotSchema = z.strictObject({
 	title: z.string(),
 	image: z.string(),
 	slug: z.string(),
-	status: z.string(),
+	status: z.enum([...listingStatuses]),
 	priceCentavos: z.number(),
 	seller: z.object({
 		displayName: z
