@@ -1,15 +1,16 @@
 "use client"
 
 import Link from "next/link"
-import { FormEvent } from "react"
+import { SubmitEvent } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
-  Bell,
   ChevronDown,
   Heart,
   MessageSquare,
+  Moon,
   Plus,
   Search,
+  Sun,
 } from "lucide-react"
 
 import { Logo } from "@/components/Logo"
@@ -22,6 +23,17 @@ import {
 import { cn } from "@/lib/utils"
 import { categories } from "@/types/market.types"
 import { LogoutButton } from "@/components/Auth/LogoutButton"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+	DropdownMenuShortcut
+} from "@/components/ui/dropdown-menu"
+import { useTheme } from "next-themes"
 
 type MarketplaceHeaderProps = {
   user: {
@@ -32,12 +44,12 @@ type MarketplaceHeaderProps = {
 }
 
 const HEADER_ACTIONS = [
-  { icon: MessageSquare, label: "Messages" },
-  { icon: Bell, label: "Notifications" },
-  { icon: Heart, label: "Saved listings" },
+  { icon: MessageSquare, label: "Messages", href: "/messages" },
+  { icon: Heart, label: "Saved listings", href: "/likes" },
 ]
 
 export function MarketplaceHeader({ user }: MarketplaceHeaderProps) {
+  const { resolvedTheme, setTheme } = useTheme();
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -60,7 +72,7 @@ export function MarketplaceHeader({ user }: MarketplaceHeaderProps) {
     return query ? `/marketplace?${query}` : "/marketplace"
   }
 
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
+  function handleSearch(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const formData = new FormData(event.currentTarget)
@@ -76,7 +88,7 @@ export function MarketplaceHeader({ user }: MarketplaceHeaderProps) {
   return (
     <header className="w-full border-b">
       <div className="flex w-full flex-wrap items-center gap-4 px-4 py-4 lg:flex-nowrap lg:px-8">
-        <Logo />
+        <Logo link="/marketplace"/>
 
         <form
           onSubmit={handleSearch}
@@ -99,70 +111,105 @@ export function MarketplaceHeader({ user }: MarketplaceHeaderProps) {
         </form>
 
         <div className="ml-auto flex items-center gap-2">
-          <LogoutButton />
-          {HEADER_ACTIONS.map(({ icon: Icon, label }) => (
-            <Button key={label} variant="ghost" size="icon" aria-label={label}>
-              <Icon />
-            </Button>
+          {HEADER_ACTIONS.map(({ icon: Icon, label, href }) => (
+						<Link key={label} href={href ?? ""}>
+							<Button variant="ghost" size="icon" aria-label={label}>
+								<Icon />
+							</Button>
+						</Link>
           ))}
         </div>
 
-        <div className="hidden items-center gap-2 border-l pl-4 lg:flex">
-          <span className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-            {user.initials}
-          </span>
+				<DropdownMenu>
+					<DropdownMenuTrigger>
+						<div className="hidden items-center gap-2 border-l pl-4 lg:flex">
+							<span className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+								{user.initials}
+							</span>
 
-          <div className="text-xs">
-            <p className="font-semibold">{user.name}</p>
-            <p className="text-muted-foreground">{user.subtitle}</p>
-          </div>
+							<div className="text-xs">
+								<p className="font-semibold">{user.name}</p>
+							</div>
 
-          <ChevronDown className="size-4 text-muted-foreground" />
-        </div>
-      </div>
+							<ChevronDown className="size-4 text-muted-foreground" />
+						</div>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent>
+						<DropdownMenuGroup>
+							<DropdownMenuLabel>My Account</DropdownMenuLabel>
+							<Link href="/profile">
+								<DropdownMenuItem>Profile</DropdownMenuItem>
+							</Link>
+							<Link href="/my-listing">
+								<DropdownMenuItem>
+									Listings
+								</DropdownMenuItem>
+							</Link>
+							<DropdownMenuItem
+								onClick={() => {
+									setTheme(resolvedTheme === "dark" ? "light" : "dark");
+								}}
+							>
+								Theme
+								<DropdownMenuShortcut>
+									{
+										resolvedTheme === "dark" ? 
+										( <Sun /> )
+										:
+										( <Moon /> )
+									}
+								</DropdownMenuShortcut>
+							</DropdownMenuItem>
+						</DropdownMenuGroup>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem render={<LogoutButton />} />
+					</DropdownMenuContent>
+				</DropdownMenu>
 
-      <div className="bg-muted/50">
-        <nav
-          aria-label="Listing categories"
-          className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 lg:px-8"
-        >
-          <Link
-            href={createMarketplaceUrl({
-              category: null,
-            })}
-            className={cn(
-              "shrink-0 border-b-2 border-transparent py-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
-              !activeCategory && "border-primary text-foreground"
-            )}
-          >
-            All Listings
-          </Link>
+			</div>
 
-          {categories.map((item) => (
-            <Link
-              key={item}
-              href={createMarketplaceUrl({
-                category: item,
-              })}
-              className={cn(
-                "shrink-0 border-b-2 border-transparent py-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
-                activeCategory === item && "border-primary text-foreground"
-              )}
-            >
-              {item}
-            </Link>
-          ))}
+			<div className="bg-muted/50">
+				<nav
+					aria-label="Listing categories"
+					className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 lg:px-8"
+				>
+					<Link
+						href={createMarketplaceUrl({
+							category: null,
+						})}
+						className={cn(
+							"shrink-0 border-b-2 border-transparent py-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
+							!activeCategory && "border-primary text-foreground"
+						)}
+					>
+						All Listings
+					</Link>
 
-          <Button
-            variant="ghost"
-            className="my-2 ml-auto shrink-0"
-            onClick={() => router.push("/listing/create")}
-          >
-            <Plus />
-            Post a Listing
-          </Button>
-        </nav>
-      </div>
-    </header>
-  )
+					{categories.map((item) => (
+						<Link
+							key={item}
+							href={createMarketplaceUrl({
+								category: item,
+							})}
+							className={cn(
+								"shrink-0 border-b-2 border-transparent py-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
+								activeCategory === item && "border-primary text-foreground"
+							)}
+						>
+							{item}
+						</Link>
+					))}
+
+					<Button
+						variant="ghost"
+						className="my-2 ml-auto shrink-0"
+						onClick={() => router.push("/my-listing/new")}
+					>
+						<Plus />
+						Post a Listing
+					</Button>
+				</nav>
+			</div>
+		</header>
+	)
 }

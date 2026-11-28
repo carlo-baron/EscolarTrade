@@ -17,21 +17,66 @@ import {
 	InputGroupAddon,
 	InputGroupInput,
 } from "@/components/ui/input-group"
-import { Avatar, AvatarImage, AvatarFallback } from "../ui/avatar";
-import { SAMPLE_CONVERSATIONS } from "@/data/sample-conversations";
-import { Search } from "lucide-react";
-import { Conversation } from "@/types/messages.type";
-import { useState } from "react";
+import { Avatar, AvatarFallback } from "../ui/avatar";
+import { Search, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useListConversations } from "@/hooks/marketplace/conversation.hook";
+import { ConversationType } from "@/schemas/conversation.schema";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "@/components/ui/empty"
+import { useSetConversationList } from "@/hooks/zustand/conversation.store";
+import { useGetUser } from "@/hooks/zustand/auth.store";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 
 type ChatFilter = "all" | "buying" | "selling" | "unread"
 
-export function ConversationList() {
+export function ConversationList({ className }: { className?: string }) {
 	const [selectedConversation, setSelectedConversation] =
 	useState<string>("");
 	const [chatFilter, setChatFilter] = useState<ChatFilter>("all");
+	const scrollAreaRef = useRef<HTMLDivElement>(null);
+	const {
+		conversations: conversationList,
+		loadingMore,
+		hasMore,
+		loadMore,
+		error,
+	} = useListConversations();
+	const setConversationStoreList = useSetConversationList();
+	const user = useGetUser();
+
+	useEffect(() => {
+		setConversationStoreList(conversationList);
+	}, [conversationList, setConversationStoreList]);
+
+	useEffect(() => {
+		if (error) toast.error(error);
+	}, [error]);
+
+	useEffect(() => {
+		const viewport = scrollAreaRef.current?.querySelector<HTMLElement>(
+			"[data-slot='scroll-area-viewport']"
+		);
+		if (!viewport) return;
+
+		const handleScroll = () => {
+			const remaining = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+			if (remaining <= 48 && hasMore && !loadingMore) void loadMore();
+		};
+
+		viewport.addEventListener("scroll", handleScroll, { passive: true });
+		return () => viewport.removeEventListener("scroll", handleScroll);
+	}, [hasMore, loadingMore, loadMore]);
 
 	return (
-		<aside className="flex h-full min-h-0 w-[30%] shrink-0 flex-col py-4">
+		<aside className={cn("flex h-full min-h-0 w-full shrink-0 flex-col py-4 lg:w-[30%]", className)}>
 			<div className="shrink-0">
 				<h1 className="mb-2 text-4xl font-bold">
 					Messages
@@ -64,32 +109,79 @@ export function ConversationList() {
 				</ToggleGroup>
 			</div>
 
-			<ScrollArea className="mt-4 min-h-0 flex-1">
+			<ScrollArea ref={scrollAreaRef} className="mt-4 min-h-0 flex-1">
 				<ItemGroup className="gap-0">
-					{SAMPLE_CONVERSATIONS.map((conversation) => (
-						<ConversationItem
-							key={conversation.id}
-							conversation={conversation}
-							selected={selectedConversation}
-							onSelectAction={setSelectedConversation}
-						/>
-					))}
+					{conversationList.length > 0 ?
+						conversationList.map((conversation) => (
+							<ConversationItem
+								key={conversation.id}
+								conversation={conversation}
+								viewerId={user?.uid ?? ""}
+								selected={selectedConversation}
+								onSelectAction={setSelectedConversation}
+							/>
+						))
+						:
+						(
+							<Empty>
+								<EmptyHeader>
+									<EmptyMedia variant="icon">
+										<Users />	
+									</EmptyMedia>
+									<EmptyTitle>No conversations</EmptyTitle>
+									<EmptyDescription>No conversations found</EmptyDescription>
+								</EmptyHeader>
+								<EmptyContent>
+								</EmptyContent>
+							</Empty>
+						)
+					}
+					{hasMore && <ConversationSkeletons />}
 				</ItemGroup>
 			</ScrollArea>
 		</aside>
 	);
 }
 
+function ConversationSkeletons() {
+	return (
+		<div className="flex flex-col" aria-label="More conversations are loading">
+			<ConversationSkeleton />
+			<ConversationSkeleton />
+		</div>
+	);
+}
+
+function ConversationSkeleton() {
+	return (
+		<div className="flex items-center gap-3 border-b px-3 py-4">
+			<Skeleton className="size-10 shrink-0 rounded-full" />
+			<div className="flex min-w-0 flex-1 flex-col gap-2">
+				<Skeleton className="h-4 w-2/5" />
+				<Skeleton className="h-3 w-3/5" />
+				<Skeleton className="h-3 w-4/5" />
+			</div>
+		</div>
+	);
+}
+
 export function ConversationItem({
 	conversation,
+	viewerId,
 	selected,
 	onSelectAction,
 } : 
 	{
-		conversation: Conversation, 
+		conversation: ConversationType, 
+		viewerId: string,
 		selected: string,
 		onSelectAction: (id: string) => void; 
 	} ){
+	const isSeller = conversation.sellerId === viewerId;
+	const otherParticipantName = isSeller
+		? conversation.buyerSnapshot.displayName
+		: conversation.listingSnapshot.seller.displayName;
+
 	return(
 		<Link href={`/messages/${conversation.id}`}>
 			<Item 
@@ -97,17 +189,16 @@ export function ConversationItem({
 				className={cn("bg-background", selected === conversation.id && "bg-muted")}>
 				<ItemMedia>
 					<Avatar>
-						<AvatarImage src={conversation.user.avatar} alt="@me" />
-						<AvatarFallback>{conversation.user.initials}</AvatarFallback>
+						<AvatarFallback>{otherParticipantName[0]}</AvatarFallback>
 					</Avatar>
 				</ItemMedia>		
 				<ItemContent>
 					<div className="flex justify-between items-center">
-						<ItemTitle>{conversation.user.name}</ItemTitle>
-						<p className="text-muted-foreground text-xs">{conversation.time}</p>
+						<ItemTitle>{otherParticipantName}</ItemTitle>
+						<p className="text-muted-foreground text-xs">{conversation.lastMessageAt.toLocaleTimeString('en-us', { hour: '2-digit', minute: '2-digit' }) ?? conversation.createdAt.toLocaleTimeString('en-us', { hour: '2-digit', minute: '2-digit' })}</p>
 					</div>
-					<p className="text-xs">{conversation.listing.title}</p>
-					<ItemDescription className="line-clamp-1">{conversation.lastMessage}</ItemDescription>
+					<p className="text-xs">{conversation.listingSnapshot.title}</p>
+					<ItemDescription className="line-clamp-1">{conversation.buyerSnapshot.displayName}: {conversation.lastMessage ?? "No messages yet"}</ItemDescription>
 				</ItemContent>
 			</Item>
 		</Link>

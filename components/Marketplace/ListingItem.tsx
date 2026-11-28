@@ -5,23 +5,35 @@ import { Heart, MapPin } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemDescription,
+	ItemMedia,
+	ItemTitle,
 } from "@/components/ui/item"
-import type { Listing } from "@/types/market.types"
 import Link from "next/link"
-import slugify from "slugify";
+import { ListingDetailedType } from "@/schemas/listing.schema"
+import { likeListing } from "@/app/(app)/marketplace/like.server"
+import { toast } from "sonner"
 
-export function ListingItem({ listing }: { listing: Listing }) {
-  const [saved, setSaved] = useState(false)
-	const slug = slugify(listing.title, { lower: true, trim: true }) + "-" + listing.id;
+export function ListingItem({ listing }: { listing: ListingDetailedType }) {
+	const [isLiked, setIsLiked]	= useState(listing.isLiked);
 
-  return (
-		<Link href={`/marketplace/${slug}`} >
+	async function handleLikeListing(state: boolean){
+		setIsLiked(state);
+
+		try{
+			const like = await likeListing(listing.id);
+			setIsLiked(like.isLiked);
+		}catch {
+			toast.error("Could not like this listing. Please try again.")
+			setIsLiked(!state);
+		}
+	}
+
+	return (
+		<Link href={`/marketplace/${listing.slug}`} >
 			<Item
 				variant="outline"
 				role="listitem"
@@ -30,7 +42,7 @@ export function ListingItem({ listing }: { listing: Listing }) {
 				<ItemMedia>
 					{/* eslint-disable-next-line @next/next/no-img-element */}
 					<img
-						src={listing.image[0]}
+						src={listing.images[0]}
 						alt={listing.title}
 						loading="lazy"
 						className="aspect-square w-20 rounded-sm object-cover"
@@ -47,30 +59,36 @@ export function ListingItem({ listing }: { listing: Listing }) {
 					<ItemDescription>{listing.description}</ItemDescription>
 					<div className="hidden lg:flex flex-col gap-1 text-xs lg:flex-row lg:flex-wrap lg:gap-4">
 						<p>
-							<span className="font-medium">{listing.seller.name}</span>
+							<span className="font-medium">{listing.seller?.displayName}</span>
 							<span className="text-muted-foreground">
 								{" "}
-								· {listing.seller.program}
+								· {listing.seller?.program}
 							</span>
 						</p>
 						<p className="flex items-center gap-1 text-muted-foreground">
 							<MapPin className="size-3 shrink-0" />
-							{listing.location[0]}
+							{listing.meetupLocations[0]}
 						</p>
 					</div>
 				</ItemContent>
 				<ItemActions className="basis-full justify-end lg:basis-auto">
 					<p className="font-semibold">
-						₱{listing.price.toLocaleString("en-PH")}
+						₱{(listing.priceCentavos / 100)}
 					</p>
 					<Button
 						variant="ghost"
 						size="icon"
-						aria-label={`${saved ? "Unsave" : "Save"} ${listing.title}`}
-						aria-pressed={saved}
-						onClick={() => setSaved(!saved)}
+						onClick={(e) => {
+							e.preventDefault();
+							e.stopPropagation();
+
+							handleLikeListing(!isLiked)
+						}}
 					>
-						<Heart className={saved ? "fill-current text-primary" : ""} />
+						<Heart 
+							stroke="red"
+							fill={isLiked ? "red" : "none"}
+						/>
 					</Button>
 				</ItemActions>
 			</Item>

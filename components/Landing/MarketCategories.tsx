@@ -76,11 +76,10 @@ export function MarketCategories(){
 					CORE_CATEGORIES.map((item, index) => {
 						const Icon = item.icon;
 
-						// TODO: Link to actual route
 						return(
 							<Link
 								key={index}
-								href=""
+								href="/auth?mode=signup"
 								className="block h-full lg:last:col-span-2"
 							>
 								<Card className='h-full'>
