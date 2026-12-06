@@ -1,13 +1,24 @@
+import Link from 'next/link';
 import { Breadcrumbs } from "@/components/Marketplace/Breadcrumbs";
 import { ListingImages } from "@/components/Marketplace/ListingDetails/ListingImages";
 import { ListingDetailCard } from "@/components/Marketplace/ListingDetails/ListingDetailCard";
 import { SimilarItemByCategory } from "@/components/Marketplace/ListingDetails/SimilarItemByCategory";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { getListingBySlug } from "@/lib/marketplace/listings.service";
+import { Button } from "@/components/ui/button";
+import { Globe, PackageX } from "lucide-react";
 
 interface ListingDetailProps{
 	params: Promise<{ slug: string }>
 }
 
-import { getListingBySlug } from "@/lib/marketplace/listings.service";
 
 export default async function ListingDetailsPage({ params } : ListingDetailProps){
 	const { slug } = await params;
@@ -15,7 +26,22 @@ export default async function ListingDetailsPage({ params } : ListingDetailProps
 
 	if(!listing){
 		return (
-			<h1>Listing Not Found!</h1>
+			<main className="min-h-100 p-8 pt-4 flex items-center">
+				<Empty>
+					<EmptyHeader>
+						<EmptyMedia variant="icon">
+							<PackageX />
+						</EmptyMedia>
+						<EmptyTitle>Listing Not Found</EmptyTitle>
+						<EmptyDescription>This listing might not exist or is marked as sold by the seller.</EmptyDescription>
+					</EmptyHeader>
+					<EmptyContent>
+						<Link href="/marketplace">
+							<Button><Globe />Browse Marketplace</Button>
+						</Link>
+					</EmptyContent>
+				</Empty>
+			</main>
 		);
 	}
 
