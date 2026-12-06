@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { signUp } from "@/app/auth/signup.server"
 import { PasswordInput } from "@/components/ui/password-input"
 import {
@@ -209,8 +210,21 @@ export function SignUpForm() {
                     I agree to Terms of Service
                   </FieldLabel>
                   <FieldDescription>
-                    I agree to the EscolarTrade Terms of Service and trading
-                    guidelines.
+                    I agree to the {" "}
+                    <Link
+                      href="/terms"
+                      className="text-foreground underline underline-offset-4"
+                    >
+                      Terms of Service
+                    </Link>{" "}
+                    and have read the {" "}
+                    <Link
+                      href="/privacy"
+                      className="text-foreground underline underline-offset-4"
+                    >
+                      Privacy Policy
+                    </Link>
+                    .
                   </FieldDescription>
                   <FieldError>{errors?.tos}</FieldError>
                 </FieldContent>

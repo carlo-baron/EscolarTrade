@@ -17,7 +17,13 @@ import { ListingDetailedType } from "@/schemas/listing.schema"
 import { likeListing } from "@/app/(app)/marketplace/like.server"
 import { toast } from "sonner"
 
-export function ListingItem({ listing }: { listing: ListingDetailedType }) {
+export function ListingItem({ 
+	listing,
+	onUnlike
+}: {
+		listing: ListingDetailedType;
+		onUnlike?: (listingId: string) => void;
+	}) {
 	const [isLiked, setIsLiked]	= useState(listing.isLiked);
 
 	async function handleLikeListing(state: boolean){
@@ -26,6 +32,10 @@ export function ListingItem({ listing }: { listing: ListingDetailedType }) {
 		try{
 			const like = await likeListing(listing.id);
 			setIsLiked(like.isLiked);
+
+			if(!like.isLiked){
+				onUnlike?.(listing.id);
+			}
 		}catch {
 			toast.error("Could not like this listing. Please try again.")
 			setIsLiked(!state);

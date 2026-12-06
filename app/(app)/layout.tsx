@@ -10,25 +10,24 @@ const FOOTER_LINKS: FooterLinkType[] = [
     title: "Student Commerce",
     links: [
       { label: "Marketplace Directory", href: "/marketplace" },
-      { label: "Active Listings", href: "#" },
-      { label: "My Purchases", href: "#" },
-      { label: "Campus Drop-off Points", href: "#" },
+      { label: "My Listings", href: "/my-listing" },
+      { label: "Saved Listings", href: "/likes" },
     ],
   },
   {
-    title: "Safety & Verification",
+    title: "Safety & Guidelines",
     links: [
-      { label: "Safe Meetup Locations", href: "#" },
-      { label: "Report Inappropriate Item", href: "#" },
-      { label: "Honest Listing Policy", href: "#" },
+      { label: "Meetup Safety", href: "/meetup-safety" },
+      { label: "Honest Listing Policy", href: "/listing-guidelines" },
     ],
   },
   {
-    title: "Support",
+    title: "Support & Information",
     links: [
-      { label: "Help & FAQs", href: "help" },
-      { label: "Moderation Team", href: "#" },
-      { label: "Terms of Service", href: "#" },
+      { label: "Help & FAQs", href: "/help" },
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms of Service", href: "/terms" },
+      { label: "About EscolarTrade", href: "/about" },
     ],
   },
 ]
