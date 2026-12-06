@@ -75,12 +75,23 @@ export default function LikesPage() {
 		}
 	}
 
+	function handleUnlikeItem(listingId: string){
+		const newItems = items.map(item => item.id === listingId ?
+			{ ...item, isLiked: false}
+			:
+			item
+		)
+
+		setItems(newItems);
+	}
+
 	const normalizedSearch = searchQuery.trim().toLowerCase()
 
 	const filteredItems = items.filter(
 		(item) =>
-			item.title.toLowerCase().includes(normalizedSearch) ||
-				item.category.toLowerCase().includes(normalizedSearch)
+			(item.title.toLowerCase().includes(normalizedSearch) ||
+				item.category.toLowerCase().includes(normalizedSearch)) &&
+		item.isLiked
 	)
 
 	return (
@@ -168,13 +179,13 @@ export default function LikesPage() {
 			) : viewMode === "grid" ? (
 					<div className="grid grid-cols-1 justify-items-center gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 						{filteredItems.map((item) => (
-							<ListingCard key={item.id} listing={item} />
+							<ListingCard key={item.id} listing={item} onUnlike={(listingId) => handleUnlikeItem(listingId)}/>
 						))}
 					</div>
 				) : (
 						<ItemGroup>
 							{filteredItems.map((item) => (
-								<ListingItem key={item.id} listing={item} />
+								<ListingItem key={item.id} listing={item} onUnlike={(listingId) => handleUnlikeItem(listingId)}/>
 							))}
 						</ItemGroup>
 					)}
