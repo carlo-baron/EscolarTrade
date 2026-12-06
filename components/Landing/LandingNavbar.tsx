@@ -5,15 +5,15 @@ import { Logo } from "../Logo";
 const LandingLinks = [
 	{
 		name: "Categories",
-		link: "#categories"
+		link: "/#categories"
 	},
 	{
 		name: "How It Works",
-		link: "#protocols",
+		link: "/#protocols",
 	},
 	{
 		name: "Trust & Safety",
-		link: "#cta",
+		link: "/#cta",
 	},
 	{
 		name: "About",

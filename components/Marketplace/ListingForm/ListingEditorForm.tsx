@@ -238,6 +238,24 @@ export function ListingEditorForm({
               </FieldGroup>
             </ListingFormSection>
 
+            <Alert>
+              <Info />
+              <AlertTitle>Before you publish</AlertTitle>
+              <AlertDescription>
+                <ul className="list-inside list-disc space-y-1">
+                  <li>Use clear photos of the actual item.</li>
+                  <li>Describe wear, markings, and missing parts honestly.</li>
+                  <li>Include the edition or included accessories when relevant.</li>
+                </ul>
+                <Link
+                  href="/listing-guidelines"
+                  className="mt-3 inline-block font-medium text-foreground underline underline-offset-4"
+                >
+                  Read the honest listing policy
+                </Link>
+              </AlertDescription>
+            </Alert>
+
             <ListingFormSection id="price-heading" title="3. Price">
               <Field>
                 <FieldLabel htmlFor="priceCentavos">
