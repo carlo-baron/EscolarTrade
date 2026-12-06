@@ -6,6 +6,7 @@ import { MessageInputSchema } from "@/schemas/message.schema";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from '@/lib/firebase-admin';
 import { ConversationSchema } from '@/schemas/conversation.schema';
+import { messageFilter } from '@/lib/profanity';
 
 export async function sendMessage(conversationId: string, inputMessage: string){
 	const { uid } = await requireSession();
@@ -61,16 +62,18 @@ export async function sendMessage(conversationId: string, inputMessage: string){
 		.doc(conversationId)
 		.collection("messages")
 		.doc();
+		const censoredMessage = messageFilter.censor(validation.data.text);
 
 		await adminDb.runTransaction(async (tx) => {
 			const sentMessage = tx
-				.create(ref, {
-					...validation.data,
-					createdAt: FieldValue.serverTimestamp()
-				});
+			.create(ref, {
+				...validation.data,
+				text: censoredMessage,
+				createdAt: FieldValue.serverTimestamp()
+			});
 
 			tx.update(conversationRef, {
-				lastMessage: validation.data.text,
+				lastMessage: censoredMessage,
 				lastMessageAt: FieldValue.serverTimestamp()
 			});
 
