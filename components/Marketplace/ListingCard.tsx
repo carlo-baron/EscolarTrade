@@ -16,7 +16,13 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { likeListing } from "@/app/(app)/marketplace/like.server"
 
-export function ListingCard({ listing } : { listing: ListingDetailedType }){
+export function ListingCard({
+	listing,
+	onUnlike 
+} : {
+		listing: ListingDetailedType;
+		onUnlike?: (listingId: string) => void;
+	}){
 	const [isLiked, setIsLiked] = useState<boolean>(listing.isLiked);
 
 	async function handleLikeListing(state: boolean){
@@ -25,6 +31,10 @@ export function ListingCard({ listing } : { listing: ListingDetailedType }){
 		try{
 			const like = await likeListing(listing.id);
 			setIsLiked(like.isLiked);
+
+			if(!like.isLiked){
+				onUnlike?.(listing.id);
+			}
 		}catch {
 			toast.error("Could not like this listing. Please try again.")
 			setIsLiked(!state);
