@@ -18,8 +18,8 @@ export function Footer({ links } : { links: FooterLinkType[] }) {
 					<div className="col-span-2 lg:col-span-1">
 						<p className="text-base font-semibold">EscolarTrade</p>
 						<p className="mt-3 max-w-xs text-xs leading-relaxed text-muted-foreground">
-							The hyper-local peer commerce marketplace engineered exclusively
-							for the Centro Escolar University Malolos campus community.
+							An independent student-built marketplace for the CEU Malolos
+							community. EscolarTrade is not affiliated with the university.
 						</p>
 					</div>
 
@@ -55,8 +55,8 @@ export function Footer({ links } : { links: FooterLinkType[] }) {
 
 				<div className="mt-10 flex flex-col gap-2 border-t pt-4 text-xs lg:flex-row lg:items-center lg:justify-between">
 					<p className="font-medium">
-						Exclusive to verified CEU Malolos students, faculty, and staff.
-						Simulated payment &amp; campus pickup only.
+						Users arrange payment and meetups directly. EscolarTrade does not
+						process payments or guarantee meetups.
 					</p>
 					<small className="text-muted-foreground">
 						&copy; {new Date().getFullYear()} EscolarTrade &bull; Bisabytes.

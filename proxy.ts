@@ -23,6 +23,5 @@ export const config = {
     "/my-listing/:path*",
     "/profile/:path*",
     "/likes/:path*",
-    "/help/:path*",
   ],
 }

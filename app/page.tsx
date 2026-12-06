@@ -8,28 +8,24 @@ import { Footer, FooterLinkType } from "@/components/Landing/Footer"
 
 const FOOTER_LINKS: FooterLinkType[] = [
 	{
-		title: "Categories",
+		title: "Explore",
 		links: [
-			{ label: "Textbooks & Reviewers", href: "/browse/textbooks" },
-			{ label: "Supplies & Stationery", href: "/browse/nursing-medical" },
-			{ label: "Scientific Calculators & Tech", href: "/browse/calculators" },
-			{ label: "Gadgets & Tech", href: "/browse/dentistry" },
-			{ label: "Uniforms", href: "/browse/uniforms" },
-			{ label: "Project Materials", href: "/browse/materials" },
-			{ label: "Foods", href: "/browse/foods" },
+			{ label: "Browse Categories", href: "/#categories" },
+			{ label: "How It Works", href: "/#protocols" },
+			{ label: "Create an Account", href: "/auth?tab=signup" },
 		],
 	},
 	{
-		title: "Campus Trust",
+		title: "Safety & Guidelines",
 		links: [
-			{ label: "CEU Email Verification", href: "/trust/verification" },
-			{ label: "Designated Meetup Zones", href: "/trust/meetup-zones" },
-			{ label: "Honest Listing Policy", href: "/trust/honor-code" },
+			{ label: "Meetup Safety", href: "/meetup-safety" },
+			{ label: "Honest Listing Policy", href: "/listing-guidelines" },
 		],
 	},
 	{
-		title: "Institutional",
+		title: "Project Info",
 		links: [
+			{ label: "Help & FAQs", href: "/help" },
 			{ label: "About EscolarTrade", href: "/about" },
 			{ label: "Privacy Policy", href: "/privacy" },
 			{ label: "Terms of Service", href: "/terms" },
