@@ -1,7 +1,8 @@
 "use client"
 
+import Link from 'next/link';
 import { useEffect, useState } from "react"
-import { Search, LayoutGrid, List } from "lucide-react"
+import { Search, LayoutGrid, List, Globe } from "lucide-react"
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -83,7 +84,7 @@ export default function LikesPage() {
 	)
 
 	return (
-		<main className="mx-auto max-w-7xl px-4 py-8 pb-16 lg:px-8">
+		<main className="min-h-100 mx-auto max-w-7xl px-4 py-8 pb-16 lg:px-8">
 			<div className="flex mb-6 justify-between flex-col sm:flex-row">
 				<div>
 					<div className="flex items-center gap-3">
@@ -143,7 +144,7 @@ export default function LikesPage() {
 							Try another search, or clear it to see all your liked items.
 						</EmptyDescription>
 					</EmptyHeader>
-					{searchQuery && (
+					{searchQuery ? (
 						<EmptyContent>
 							<Button
 								type="button"
@@ -153,7 +154,16 @@ export default function LikesPage() {
 								Clear search
 							</Button>
 						</EmptyContent>
-					)}
+					)
+					:
+							(
+								<EmptyContent>
+									<Link href="/marketplace">
+										<Button><Globe />Browse Marketplace</Button>
+									</Link>
+								</EmptyContent>
+							)
+						}
 				</Empty>
 			) : viewMode === "grid" ? (
 					<div className="grid grid-cols-1 justify-items-center gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
