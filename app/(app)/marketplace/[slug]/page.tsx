@@ -19,7 +19,6 @@ interface ListingDetailProps{
 	params: Promise<{ slug: string }>
 }
 
-
 export default async function ListingDetailsPage({ params } : ListingDetailProps){
 	const { slug } = await params;
 	const listing = await getListingBySlug(slug);
