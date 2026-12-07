@@ -14,36 +14,9 @@ import {
 import { getListingBySlug } from "@/lib/marketplace/listings.service";
 import { Button } from "@/components/ui/button";
 import { Globe, PackageX } from "lucide-react";
-import { ResolvingMetadata } from 'next';
 
 interface ListingDetailProps{
 	params: Promise<{ slug: string }>
-}
-
-export async function generateMetadata({params} : ListingDetailProps, parent: ResolvingMetadata){
-	const { slug } = await params;
-	const listing = await getListingBySlug(slug);
-
-	if (!listing) {
-		return {
-			title: "Listing Not Found",
-		};
-	}
-
-	const previousImages = (await parent).openGraph?.images || []
-
-	return {
-		title: listing.title,
-		description: listing.description,
-		price: listing.priceCentavos / 100,
-		openGraph: {
-			title: listing.title,
-			description: listing.description,
-			price: listing.priceCentavos / 100,
-			images: [...listing.images, ...previousImages],
-			type: 'website'
-		}
-	}
 }
 
 export default async function ListingDetailsPage({ params } : ListingDetailProps){
