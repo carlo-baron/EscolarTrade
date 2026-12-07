@@ -80,7 +80,7 @@ export function ListingCard({
 				<CardFooter className="flex-1">
 					<div className="text-xs flex justify-between w-full gap-2">
 						<div className="flex items-center gap-1">
-							<p className="text-sm font-medium truncate">{listing.seller.displayName}</p>
+							<p className="text-sm font-medium truncate">{listing.seller.displayName.split(" ")[0]}</p>
 							<p className="text-muted-foreground">
 								• {listing.seller.program}
 							</p>
