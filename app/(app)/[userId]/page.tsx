@@ -59,6 +59,8 @@ function shortName(name: string) {
 }
 
 function toPublicProfile(data: Record<string, unknown>): PublicProfile {
+  const meetupLocations = data.meetupLocations;
+
   return {
     displayName:
       typeof data.displayName === "string" && data.displayName.trim()
@@ -75,8 +77,8 @@ function toPublicProfile(data: Record<string, unknown>): PublicProfile {
         ? data.yearLevel
         : "",
     bio: typeof data.bio === "string" ? data.bio.slice(0, 300) : "",
-    meetupLocations: Array.isArray(data.meetupLocations)
-      ? locations.filter((location) => data.meetupLocations.includes(location))
+    meetupLocations: Array.isArray(meetupLocations)
+      ? locations.filter((location) => meetupLocations.includes(location))
       : [],
   };
 }
