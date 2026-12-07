@@ -87,7 +87,7 @@ export function MarketplaceHeader({ user }: MarketplaceHeaderProps) {
 
   return (
     <header className="w-full border-b">
-      <div className="flex w-full flex-wrap items-center gap-4 px-4 py-4 lg:flex-nowrap lg:px-8">
+      <div className="flex w-full flex-wrap items-center gap-y-4 lg:gap-4 px-4 py-4 lg:flex-nowrap lg:px-8">
         <Logo link="/marketplace"/>
 
         <form
@@ -122,16 +122,16 @@ export function MarketplaceHeader({ user }: MarketplaceHeaderProps) {
 
 				<DropdownMenu>
 					<DropdownMenuTrigger>
-						<div className="hidden items-center gap-2 border-l pl-4 lg:flex">
+						<div className="items-center gap-2 border-l pl-4 lg:flex">
 							<span className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-semibold">
 								{user.initials}
 							</span>
 
-							<div className="text-xs">
+							<div className="hidden lg:block text-xs">
 								<p className="font-semibold">{user.name}</p>
 							</div>
 
-							<ChevronDown className="size-4 text-muted-foreground" />
+							<ChevronDown className="hidden lg:block size-4 text-muted-foreground" />
 						</div>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent>

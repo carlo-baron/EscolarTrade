@@ -90,11 +90,15 @@ export async function getListings(
     query = query.where("condition", "==", filter.condition);
   }
 
-  if (searchTokens.length > 0) {
+  const filterSearchAfterQuery = Boolean(filter.zone && searchTokens.length > 0);
+
+  if (searchTokens.length > 0 && !filterSearchAfterQuery) {
     query = query.where("searchTokens", "array-contains-any", searchTokens);
   }
 
-  if (filter.zone) query = query.where("meetupLocations", "array-contains", filter.zone);
+  if (filter.zone) {
+    query = query.where("meetupLocations", "array-contains", filter.zone);
+  }
   if (minCentavos !== undefined) query = query.where("priceCentavos", ">=", minCentavos);
   if (maxCentavos !== undefined) query = query.where("priceCentavos", "<=", maxCentavos);
   query = query.orderBy("createdAt", "desc");
@@ -103,9 +107,40 @@ export async function getListings(
     if (cursor.exists) query = query.startAfter(cursor);
   }
 
-  const snapshot = await query.limit(PAGE_SIZE + 1).get();
-  const hasMore = snapshot.docs.length > PAGE_SIZE;
-  const docs = snapshot.docs.slice(0, PAGE_SIZE);
+  let docs: QueryDocumentSnapshot[];
+  let hasMore: boolean;
+
+  if (filterSearchAfterQuery) {
+    const matchingDocs: QueryDocumentSnapshot[] = [];
+    let scanQuery = query;
+    let exhausted = false;
+
+    while (matchingDocs.length <= PAGE_SIZE && !exhausted) {
+      const snapshot = await scanQuery.limit(PAGE_SIZE + 1).get();
+
+      for (const doc of snapshot.docs) {
+        const listingSearchTokens = doc.get("searchTokens");
+        if (
+          Array.isArray(listingSearchTokens) &&
+          searchTokens.some((token) => listingSearchTokens.includes(token))
+        ) {
+          matchingDocs.push(doc);
+        }
+      }
+
+      const lastScannedDoc = snapshot.docs.at(-1);
+      if (lastScannedDoc) scanQuery = scanQuery.startAfter(lastScannedDoc);
+      exhausted = snapshot.docs.length < PAGE_SIZE + 1;
+    }
+
+    hasMore = matchingDocs.length > PAGE_SIZE;
+    docs = matchingDocs.slice(0, PAGE_SIZE);
+  } else {
+    const snapshot = await query.limit(PAGE_SIZE + 1).get();
+    hasMore = snapshot.docs.length > PAGE_SIZE;
+    docs = snapshot.docs.slice(0, PAGE_SIZE);
+  }
+
   const listings = docs.map(parseListing);
   if (!listings.length) return { listings: [], nextCursor: null };
 
