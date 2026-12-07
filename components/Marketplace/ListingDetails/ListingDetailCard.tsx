@@ -132,7 +132,7 @@ export function ListingDetailCard({ listing } : { listing: ListingDetailedType }
 					<ItemDescription>{listing.seller?.program}</ItemDescription>
 				</ItemContent>
 				<ItemActions>
-					<Link href="/seller-profile">View Profile</Link>
+					<Link href={`/${listing.sellerId}`}>View Profile</Link>
 				</ItemActions>
 			</Item>
 		</div>
