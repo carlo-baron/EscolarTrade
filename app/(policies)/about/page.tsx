@@ -1,6 +1,6 @@
 export default function AboutPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 pb-16 pt-20 sm:px-8 sm:pb-20">
+    <main className="min-h-100 mx-auto w-full max-w-3xl px-5 pb-16 pt-20 sm:px-8 sm:pb-20">
       <header className="border-b border-border pb-6">
         <p className="text-sm font-medium text-primary">About the project</p>
         <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
